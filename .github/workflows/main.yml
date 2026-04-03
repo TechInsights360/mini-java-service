@@ -25,8 +25,30 @@ jobs:
       - name: Compile Java application
         run: javac --add-modules jdk.httpserver MiniService.java
 
-      - name: Verify generated class files
-        run: ls -l
+      - name: Start app in background
+        run: |
+          java --add-modules jdk.httpserver MiniService > app.log 2>&1 &
+          echo $! > app.pid
+          sleep 3
 
-      - name: Run app briefly
-        run: timeout 5s java --add-modules jdk.httpserver MiniService || true
+      - name: Call app endpoint
+        run: |
+          curl http://localhost:8080 > response.txt
+          cat response.txt
+
+      - name: Add result to workflow summary
+        run: |
+          echo "## Mini Java Service Output" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat response.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload response artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-java-service-response
+          path: response.txt
+
+      - name: Stop app
+        run: kill $(cat app.pid)
