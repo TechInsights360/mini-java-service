@@ -1,0 +1,32 @@
+name: Mini Java Service CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Compile Java application
+        run: javac --add-modules jdk.httpserver MiniService.java
+
+      - name: Verify generated class files
+        run: ls -l
+
+      - name: Run app briefly
+        run: timeout 5s java --add-modules jdk.httpserver MiniService || true
